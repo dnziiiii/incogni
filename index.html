@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rational Choice vs The Brain</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Rajdhani:wght@300;500;700&display=swap');
+
+        :root {
+            --neon-blue: #00f3ff;
+            --neon-pink: #ff00ff;
+            --neon-green: #00ff9d;
+            --dark-bg: #050510;
+            --panel-bg: rgba(20, 20, 40, 0.9);
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+            overflow: hidden;
+            background-image: 
+                linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)),
+                url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%231a1a3a' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+
+        .font-cyber {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        /* Glitch Effect */
+        .glitch {
+            position: relative;
+            animation: glitch-anim 2s infinite;
+        }
+        
+        @keyframes glitch-anim {
+            0% { text-shadow: 2px 0 var(--neon-pink), -2px 0 var(--neon-blue); }
+            2% { text-shadow: -2px 0 var(--neon-pink), 2px 0 var(--neon-blue); }
+            4% { text-shadow: 2px 0 var(--neon-pink), -2px 0 var(--neon-blue); }
+            5% { text-shadow: none; }
+            100% { text-shadow: none; }
+        }
+
+        /* Card Styles */
+        .card {
+            background: linear-gradient(145deg, #1a1a2e, #16213e);
+            border: 1px solid var(--neon-blue);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-style: preserve-3d;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 243, 255, 0.1);
+        }
+
+        .card:hover {
+            transform: translateY(-20px) scale(1.05);
+            box-shadow: 0 0 25px rgba(0, 243, 255, 0.4);
+            border-color: white;
+            z-index: 10;
+        }
+
+        .card-disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            filter: grayscale(100%);
+        }
+
+        /* Health Bar */
+        .hp-fill {
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Animations */
+        @keyframes shake {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            10% { transform: translate(-1px, -2px) rotate(-1deg); }
+            20% { transform: translate(-3px, 0px) rotate(1deg); }
+            30% { transform: translate(3px, 2px) rotate(0deg); }
+            40% { transform: translate(1px, -1px) rotate(1deg); }
+            50% { transform: translate(-1px, 2px) rotate(-1deg); }
+            60% { transform: translate(-3px, 1px) rotate(0deg); }
+            70% { transform: translate(3px, 1px) rotate(-1deg); }
+            80% { transform: translate(-1px, -1px) rotate(1deg); }
+            90% { transform: translate(1px, 2px) rotate(0deg); }
+            100% { transform: translate(1px, -2px) rotate(-1deg); }
+        }
+
+        .shake-anim {
+            animation: shake 0.5s;
+        }
+
+        @keyframes damage-flash {
+            0% { background-color: transparent; }
+            50% { background-color: rgba(255, 0, 0, 0.3); }
+            100% { background-color: transparent; }
+        }
+
+        .damage-overlay {
+            animation: damage-flash 0.3s;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        .floating {
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* Modal / Presentation Layer */
+        .modal-blur {
+            backdrop-filter: blur(8px);
+            background: rgba(0,0,0,0.85);
+        }
+        
+        /* Scanline effect */
+        .scanlines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, rgba(255,255,255,0), rgba(255,255,255,0) 50%, rgba(0,0,0,0.1) 50%, rgba(0,0,0,0.1));
+            background-size: 100% 4px;
+            pointer-events: none;
+            z-index: 999;
+            opacity: 0.3;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col items-center justify-center selection:bg-cyan-500 selection:text-black">
+
+    <div class="scanlines"></div>
+
+    <!-- START SCREEN -->
+    <div id="start-screen" class="absolute inset-0 z-50 flex flex-col items-center justify-center bg-black transition-opacity duration-1000">
+        <h1 class="text-6xl md:text-8xl font-cyber text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-blue-600 mb-4 glitch tracking-widest text-center">COGNITIVE<br>BIAS</h1>
+        <p class="text-xl text-cyan-200 mb-12 tracking-[0.3em] uppercase">Systematic Errors Detected</p>
+        <button onclick="startGame()" class="group relative px-8 py-4 bg-transparent border-2 border-cyan-500 text-cyan-500 font-bold uppercase tracking-wider hover:bg-cyan-500 hover:text-black transition-all duration-300">
+            <span class="absolute inset-0 w-full h-full bg-cyan-500/20 blur opacity-0 group-hover:opacity-100 transition-opacity"></span>
+            Initialize Battle
+        </button>
+        <div class="mt-8 text-xs text-gray-500">Based on PDF by Denzel Marquez</div>
+    </div>
+
+    <!-- GAME UI -->
+    <div id="game-ui" class="w-full max-w-6xl h-full p-4 flex flex-col justify-between opacity-0 pointer-events-none transition-opacity duration-500">
+        
+        <!-- HEADER / HUD -->
+        <div class="flex justify-between items-start w-full mb-4">
+            <!-- PLAYER STATS -->
+            <div class="w-1/3">
+                <div class="flex items-center gap-3 mb-1">
+                    <div class="w-12 h-12 rounded-full border-2 border-cyan-500 bg-gray-900 flex items-center justify-center">
+                        <i class="fas fa-brain text-cyan-400"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-cyber text-cyan-400">RATIONAL AGENT</h3>
+                        <div class="w-48 h-4 bg-gray-800 border border-gray-600 skew-x-[-15deg]">
+                            <div id="player-hp" class="h-full bg-cyan-500 w-full hp-fill shadow-[0_0_10px_#00f3ff]"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- VS LOGO -->
+            <div class="text-2xl font-cyber font-bold text-white opacity-50 mt-4">VS</div>
+
+            <!-- ENEMY STATS -->
+            <div class="w-1/3 flex flex-col items-end">
+                <div class="flex items-center gap-3 mb-1 flex-row-reverse">
+                    <div class="w-12 h-12 rounded-full border-2 border-pink-500 bg-gray-900 flex items-center justify-center shake-anim">
+                        <i class="fas fa-bug text-pink-500"></i>
+                    </div>
+                    <div class="text-right">
+                        <h3 class="font-cyber text-pink-500 glitch">IRRATIONAL BIAS</h3>
+                        <div class="w-48 h-4 bg-gray-800 border border-gray-600 skew-x-[-15deg]">
+                            <div id="enemy-hp" class="h-full bg-pink-500 w-full hp-fill shadow-[0_0_10px_#ff00ff]"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BATTLE ARENA -->
+        <div class="flex-grow flex items-center justify-center relative my-4">
+            
+            <!-- Enemy Avatar/Sprite -->
+            <div id="enemy-sprite" class="absolute top-10 floating transition-all duration-300">
+                <div class="w-48 h-48 md:w-64 md:h-64 relative">
+                    <div class="absolute inset-0 bg-pink-500/20 rounded-full blur-3xl animate-pulse"></div>
+                    <img src="https://api.iconify.design/game-icons:brain-freeze.svg?color=%23ff00ff" alt="The Brain" class="w-full h-full drop-shadow-[0_0_15px_rgba(255,0,255,0.5)]">
+                </div>
+            </div>
+
+            <!-- Dialogue/Action Box -->
+            <div class="z-20 w-full max-w-2xl bg-black/80 border border-gray-700 p-6 rounded-lg backdrop-blur-md shadow-2xl mt-48 min-h-[160px] flex flex-col items-center text-center">
+                <div id="round-indicator" class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Round 1/5</div>
+                <h2 id="enemy-attack-text" class="text-2xl md:text-3xl font-bold text-white mb-2 leading-tight">
+                    "I saw a $1000 watch first, so this $500 one looks like a steal!"
+                </h2>
+                <div id="feedback-text" class="text-cyan-400 h-6 font-medium mt-2"></div>
+            </div>
+
+        </div>
+
+        <!-- PLAYER HAND (CARDS) -->
+        <div class="h-1/3 w-full pb-4">
+            <div class="text-xs text-gray-400 mb-2 uppercase tracking-widest text-center">Select Counter-Measure</div>
+            <div id="card-container" class="flex flex-wrap justify-center gap-4 h-full items-end">
+                <!-- Cards injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- INTERSTITIAL / PRESENTATION SLIDE -->
+    <div id="slide-overlay" class="fixed inset-0 z-40 hidden modal-blur flex items-center justify-center p-4">
+        <div class="bg-gray-900 border border-cyan-500/50 w-full max-w-3xl p-8 rounded-xl shadow-[0_0_50px_rgba(0,243,255,0.1)] relative overflow-hidden">
+            <!-- Decorative elements -->
+            <div class="absolute top-0 right-0 w-32 h-32 bg-cyan-500/10 rounded-full blur-3xl -mr-16 -mt-16"></div>
+            
+            <h2 id="slide-title" class="text-4xl font-cyber text-cyan-400 mb-6 border-b border-gray-700 pb-2">ARCHIVE UNLOCKED</h2>
+            
+            <div class="flex flex-col md:flex-row gap-8">
+                <div class="md:w-1/3 flex items-center justify-center bg-black/30 rounded-lg p-4 border border-gray-800">
+                    <i id="slide-icon" class="fas fa-book-open text-6xl text-gray-500"></i>
+                </div>
+                <div class="md:w-2/3">
+                    <p id="slide-content" class="text-lg text-gray-300 leading-relaxed mb-6 font-light">
+                        Loading data...
+                    </p>
+                    <div id="slide-extra" class="text-sm text-cyan-600 bg-cyan-900/10 p-3 rounded border-l-2 border-cyan-500 italic">
+                        
+                    </div>
+                </div>
+            </div>
+
+            <button onclick="nextRound()" class="mt-8 w-full py-3 bg-cyan-600 hover:bg-cyan-500 text-white font-bold rounded transition-colors uppercase tracking-widest">
+                Access Next Level <i class="fas fa-arrow-right ml-2"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- GAME OVER SCREEN -->
+    <div id="end-screen" class="fixed inset-0 z-50 hidden bg-black flex flex-col items-center justify-center">
+        <h1 id="end-title" class="text-6xl font-cyber mb-4">SIMULATION COMPLETE</h1>
+        <p id="end-score" class="text-2xl text-gray-400 mb-8">Score: 0</p>
+        <button onclick="location.reload()" class="px-8 py-3 border border-white hover:bg-white hover:text-black transition-colors uppercase">Reboot System</button>
+    </div>
+
+    <script>
+        // --- GAME DATA (Based on PDF) ---
+        
+        // The educational content slides displayed between rounds
+        const knowledgeBase = [
+            {
+                title: "ORIGINS (1972)",
+                content: "Amos Tversky and Daniel Kahneman introduced the notion of cognitive biases. They demonstrated that human judgment differs from rational choice theory.",
+                extra: "Concept: Heuristics are mental shortcuts that provide quick estimates but introduce systematic errors.",
+                icon: "fa-history"
+            },
+            {
+                title: "CONFIRMATION BIAS",
+                content: "The tendency to only notice information that supports what you already believe, while ignoring contradictory evidence.",
+                extra: "UX Impact: Users favor content that aligns with their worldview.",
+                icon: "fa-check-double"
+            },
+            {
+                title: "ANCHORING BIAS",
+                content: "Relying too heavily on the first piece of information offered (the 'anchor') when making decisions.",
+                extra: "UX Impact: A high initial price makes subsequent prices seem reasonable.",
+                icon: "fa-anchor"
+            },
+            {
+                title: "AVAILABILITY BIAS",
+                content: "Thinking something is common just because it is easy to remember or recall examples (e.g., plane crashes).",
+                extra: "UX Impact: Dramatic events influence user risk perception more than statistics.",
+                icon: "fa-plane-slash"
+            },
+            {
+                title: "HALO EFFECT",
+                content: "Letting one positive trait (like good visual design) influence your overall opinion of a person or product.",
+                extra: "UX Impact: Attractive interfaces are perceived as more usable.",
+                icon: "fa-star"
+            },
+            {
+                title: "UX STRATEGY: LIMIT CHOICES",
+                content: "To avoid 'Overload', show fewer options. Design for fast decisions, not deep thinking.",
+                extra: "Application: Reduce menu items and button counts.",
+                icon: "fa-filter"
+            },
+            {
+                title: "UX STRATEGY: SMART DEFAULTS",
+                content: "Select the most common options automatically to reduce cognitive load.",
+                extra: "Application: Pre-check the most popular subscription plan.",
+                icon: "fa-magic"
+            }
+        ];
+
+        // The rounds: Enemy Attack vs Valid Player Cards
+        const levels = [
+            {
+                attackText: "I only read the news articles that agree with my political views!",
+                attackType: "Confirmation Bias",
+                validCard: "Confirmation Bias",
+                dummyCards: ["Anchoring Bias", "Halo Effect"],
+                slideIndex: 1 // Show Confirmation Bias slide after
+            },
+            {
+                attackText: "That first $2,000 price tag was huge, so this $800 one feels like a bargain.",
+                attackType: "Anchoring Bias",
+                validCard: "Anchoring Bias",
+                dummyCards: ["Availability Bias", "Smart Defaults"],
+                slideIndex: 2
+            },
+            {
+                attackText: "Flying is scary! I saw a crash on the news yesterday, so it happens all the time.",
+                attackType: "Availability Bias",
+                validCard: "Availability Bias",
+                dummyCards: ["Visual Hierarchy", "Limit Choices"],
+                slideIndex: 3
+            },
+            {
+                attackText: "This website looks beautiful, so I trust it with my credit card immediately.",
+                attackType: "Halo Effect",
+                validCard: "Halo Effect",
+                dummyCards: ["Anchoring Bias", "Limit Choices"],
+                slideIndex: 4
+            },
+            {
+                attackText: "There are 50 buttons on this dashboard! I'm overwhelmed and can't choose.",
+                attackType: "Information Overload",
+                validCard: "Limit Choices",
+                dummyCards: ["Availability Bias", "Halo Effect"],
+                slideIndex: 5
+            },
+            {
+                attackText: "I have to fill out this huge form, but I don't know which settings are standard.",
+                attackType: "Decision Fatigue",
+                validCard: "Smart Defaults",
+                dummyCards: ["Confirmation Bias", "Visual Hierarchy"],
+                slideIndex: 6
+            }
+        ];
+
+        // --- GAME STATE ---
+        let currentLevel = 0;
+        let playerHP = 100;
+        let enemyHP = 100;
+        let score = 0;
+        let isAnimating = false;
+
+        // --- INITIALIZATION ---
+        
+        function startGame() {
+            document.getElementById('start-screen').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('start-screen').style.display = 'none';
+                document.getElementById('game-ui').style.opacity = '1';
+                document.getElementById('game-ui').style.pointerEvents = 'auto';
+                
+                // Show intro slide first (Origins)
+                showSlide(0);
+            }, 1000);
+        }
+
+        function showSlide(index) {
+            const slide = knowledgeBase[index];
+            document.getElementById('slide-title').innerText = slide.title;
+            document.getElementById('slide-content').innerText = slide.content;
+            document.getElementById('slide-extra').innerText = slide.extra;
+            
+            // Icon handling
+            const iconEl = document.getElementById('slide-icon');
+            iconEl.className = `fas ${slide.icon} text-6xl text-cyan-400 drop-shadow-[0_0_10px_rgba(0,243,255,0.5)]`;
+            
+            document.getElementById('slide-overlay').classList.remove('hidden');
+        }
+
+        function nextRound() {
+            document.getElementById('slide-overlay').classList.add('hidden');
+            if(currentLevel < levels.length) {
+                loadLevel(currentLevel);
+            } else {
+                endGame(true);
+            }
+        }
+
+        function loadLevel(index) {
+            const level = levels[index];
+            const roundDisplay = document.getElementById('round-indicator');
+            const enemyText = document.getElementById('enemy-attack-text');
+            const container = document.getElementById('card-container');
+            const feedback = document.getElementById('feedback-text');
+
+            roundDisplay.innerText = `ROUND ${index + 1} / ${levels.length}`;
+            enemyText.innerText = `"${level.attackText}"`;
+            enemyText.classList.add('typing');
+            feedback.innerText = "";
+            
+            // Prepare cards
+            container.innerHTML = '';
+            
+            // Combine valid card with dummies and shuffle
+            let cards = [...level.dummyCards];
+            cards.push(level.validCard);
+            cards = shuffle(cards);
+
+            cards.forEach(cardText => {
+                const btn = document.createElement('div');
+                btn.className = 'card w-32 h-40 md:w-40 md:h-56 p-4 rounded-lg flex flex-col items-center justify-center text-center relative group';
+                
+                // Card Inner Content
+                btn.innerHTML = `
+                    <div class="text-cyan-500 mb-2 text-2xl group-hover:scale-110 transition-transform"><i class="fas fa-microchip"></i></div>
+                    <div class="font-bold text-sm md:text-lg leading-tight">${cardText}</div>
+                    <div class="absolute bottom-2 text-[10px] text-gray-500 uppercase tracking-wider">Solution</div>
+                `;
+                
+                btn.onclick = () => handleCardClick(cardText, level.validCard, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        function handleCardClick(selected, correct, element) {
+            if (isAnimating) return;
+            isAnimating = true;
+
+            const feedback = document.getElementById('feedback-text');
+            const enemySprite = document.getElementById('enemy-sprite');
+            
+            // Disable all cards
+            const cards = document.querySelectorAll('.card');
+            cards.forEach(c => c.classList.add('card-disabled'));
+
+            if (selected === correct) {
+                // WIN ROUND
+                element.style.borderColor = '#00ff00';
+                element.style.boxShadow = '0 0 20px #00ff00';
+                feedback.innerText = "COUNTER-MEASURE SUCCESSFUL!";
+                feedback.className = "text-green-400 h-6 font-bold mt-2 uppercase tracking-widest";
+                
+                // Damage Enemy Animation
+                enemySprite.classList.add('shake-anim');
+                enemySprite.style.filter = "invert(1) hue-rotate(180deg)";
+                
+                setTimeout(() => {
+                    enemyHP -= (100 / levels.length); // Calculate damage
+                    updateBars();
+                    enemySprite.classList.remove('shake-anim');
+                    enemySprite.style.filter = "none";
+                    score += 1000;
+                    
+                    setTimeout(() => {
+                        currentLevel++;
+                        isAnimating = false;
+                        if(currentLevel < levels.length) {
+                             // Show the slide explaining the concept we just played
+                             showSlide(levels[currentLevel-1].slideIndex);
+                        } else {
+                            endGame(true);
+                        }
+                    }, 1000);
+                }, 500);
+
+            } else {
+                // LOSE ROUND (Take Damage)
+                element.style.borderColor = '#ff0000';
+                feedback.innerText = `ERROR: ${selected} is ineffective against this bias.`;
+                feedback.className = "text-red-500 h-6 font-bold mt-2";
+                
+                document.body.classList.add('damage-overlay');
+                
+                setTimeout(() => {
+                    document.body.classList.remove('damage-overlay');
+                    playerHP -= 20;
+                    updateBars();
+                    
+                    if (playerHP <= 0) {
+                        endGame(false);
+                    } else {
+                        // Reset for retry
+                        isAnimating = false;
+                        cards.forEach(c => c.classList.remove('card-disabled'));
+                        element.style.borderColor = 'var(--neon-blue)';
+                    }
+                }, 500);
+            }
+        }
+
+        function updateBars() {
+            document.getElementById('enemy-hp').style.width = Math.max(0, enemyHP) + '%';
+            document.getElementById('player-hp').style.width = Math.max(0, playerHP) + '%';
+        }
+
+        function endGame(victory) {
+            const screen = document.getElementById('end-screen');
+            const title = document.getElementById('end-title');
+            const scoreDisplay = document.getElementById('end-score');
+            
+            screen.classList.remove('hidden');
+            screen.style.display = 'flex'; // Ensure flex layout
+            
+            if (victory) {
+                title.innerText = "SYSTEM RESTORED";
+                title.className = "text-5xl md:text-7xl font-cyber mb-4 text-cyan-400 glitch";
+                score += playerHP * 10; // Bonus for health
+            } else {
+                title.innerText = "CRITICAL FAILURE";
+                title.className = "text-5xl md:text-7xl font-cyber mb-4 text-red-500 glitch";
+            }
+            
+            scoreDisplay.innerText = `FINAL SCORE: ${Math.floor(score)}`;
+        }
+
+        // --- UTILS ---
+        function shuffle(array) {
+            let currentIndex = array.length,  randomIndex;
+            while (currentIndex != 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [
+                array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+    </script>
+</body>
+</html>
